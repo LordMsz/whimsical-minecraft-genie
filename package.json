@@ -1,0 +1,14 @@
+{
+  "name": "whimsical-minecraft-genie",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A genie that joins a Minecraft LAN world and grants wishes with commands",
+  "scripts": {
+    "genie": "node genie.js",
+    "wish": "node wish.js"
+  },
+  "dependencies": {
+    "minecraft-protocol": "^1.68.0",
+    "prismarine-chat": "^1.13.0"
+  }
+}
