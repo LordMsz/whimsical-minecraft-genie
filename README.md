@@ -50,18 +50,34 @@ In PowerShell, use a file for commands that contain `"` quotes.
 
 ## Spells
 
-Scripts in `spells/` print commands, which you pipe to the genie.
-
-**Fireworks:** a show of about 25 seconds in a ring around a player.
+Any player can cast a spell on themselves by typing in the game chat:
 
 ```
-node spells/fireworks.js PlayerName | node wish.js --file -
+genie tiny
 ```
 
-Change `RADIUS` at the top of the file to move the ring closer or further away.
+Or cast one on anybody from the terminal:
 
-The spell turns command messages off during the show to keep chat clean, then turns them on again.
-If a show gets interrupted, turn them back on with `node wish.js "gamerule send_command_feedback true"`.
+```
+node wish.js "genie tiny PlayerName"
+```
+
+| Spell       | What it does                                              |
+|-------------|-----------------------------------------------------------|
+| `tiny`      | Shrinks the player for a minute                           |
+| `giant`     | Makes the player three times bigger for a minute          |
+| `normal`    | Back to normal size right away                            |
+| `moon`      | Floaty moon jumps for a minute, for that player only      |
+| `trail`     | A wizard trail of sparkles for two minutes                |
+| `regen`     | Gives a potion of regeneration                            |
+| `fireworks` | A fireworks show of about 25 seconds around the player    |
+
+To add a spell, add an entry to `spells/index.js`. Its name becomes the keyword.
+For fireworks, change `RADIUS` in `spells/fireworks.js` to move the ring closer or further away.
+
+`trail` and `fireworks` turn command messages off while they run, to keep chat clean.
+If one gets interrupted, restarting the genie turns them back on.
+If the genie stops while someone is tiny or giant, cast `normal` on them.
 
 ## Good to know
 
@@ -86,4 +102,5 @@ If a show gets interrupted, turn them back on with `node wish.js "gamerule send_
 - `genie.js`: joins the world and runs commands
 - `wish.js`: sends commands to the running genie
 - `pipe.js`: the local pipe address they share
-- `spells/`: scripts that generate commands
+- `spells/`: the spells
+- `ideas.md`: ideas for later

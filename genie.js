@@ -5,6 +5,7 @@ const net = require('net')
 const path = require('path')
 const mc = require('minecraft-protocol')
 const { PIPE } = require('./pipe')
+const spells = require('./spells')
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.local.json'), 'utf8'))
 if (process.argv[2]) config.port = Number(process.argv[2])
@@ -30,6 +31,7 @@ const client = mc.createClient({
   auth: 'offline'
 })
 
+const PLAYER = /^\w{1,16}$/
 let ready = false
 let replies = null // collects server messages while a command is running
 
@@ -39,7 +41,17 @@ client.on('systemChat', ({ formattedMessage, positionId }) => {
   log('[server]', text)
   if (replies) replies.push(text)
 })
-client.on('playerChat', m => log('[chat]', render(m.senderName), ':', m.plainMessage ?? render(m.formattedMessage)))
+client.on('playerChat', m => {
+  const name = render(m.senderName)
+  const text = m.plainMessage ?? render(m.formattedMessage)
+  log('[chat]', name, ':', text)
+  // Players can say "genie <spell>", which only ever works on themselves.
+  const wish = /^genie\s+(\w+)\s*$/i.exec(text)
+  if (wish && ready && PLAYER.test(name)) {
+    const answer = cast(wish[1], name)
+    enqueue(`tellraw ${name} ${JSON.stringify({ text: answer, color: 'gold' })}`)
+  }
+})
 
 // The minimum a well-behaved client has to answer.
 client.on('position', p => client.write('teleport_confirm', { teleportId: p.teleportId }))
@@ -53,6 +65,7 @@ client.once('login', async () => {
   await sleep(1500)
   ready = true
   enqueue('/gamemode spectator')
+  enqueue('/gamerule send_command_feedback true') // in case a spell was cut short
 })
 
 function leave (reason, code) {
@@ -90,6 +103,36 @@ function enqueue (command) {
   return result
 }
 
+// Starts a spell in the background and returns a short answer right away.
+const casting = new Set()
+function cast (spell, player) {
+  spell = spell.toLowerCase()
+  if (!Object.hasOwn(spells, spell)) return `Spells: ${Object.keys(spells).join(', ')}`
+  const key = `${spell} ${player}`
+  if (casting.has(key)) return `The ${spell} spell is still recharging`
+  casting.add(key)
+  perform(spells[spell](player))
+    .catch(err => log('[error]', err.message))
+    .then(() => sleep(5000))
+    .then(() => casting.delete(key))
+  return `Your wish is granted: ${spell}!`
+}
+
+async function perform (steps) {
+  for (const step of steps) {
+    if (typeof step === 'number') await sleep(step)
+    else if (typeof step === 'string') await enqueue(step)
+    else {
+      // Fast repeats skip the queue, so other wishes still work meanwhile.
+      const end = Date.now() + step.for
+      for (let i = 0; Date.now() < end; i++) {
+        client.chat('/' + step.run[i % step.run.length])
+        await sleep(step.every)
+      }
+    }
+  }
+}
+
 // Local-only control channel (a named pipe, not a network port).
 const server = net.createServer(socket => {
   let input = ''
@@ -101,7 +144,8 @@ const server = net.createServer(socket => {
     input = ''
     try {
       for (const command of JSON.parse(line)) {
-        const out = await enqueue(command)
+        const wish = /^genie\s+(\w+)\s+(\w{1,16})$/i.exec(command)
+        const out = wish ? [cast(wish[1], wish[2])] : await enqueue(command)
         socket.write(`> ${command}\n${out.map(l => '  ' + l).join('\n') || '  (no reply)'}\n`)
       }
     } catch (err) {
