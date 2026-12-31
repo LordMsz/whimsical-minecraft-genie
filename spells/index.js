@@ -17,13 +17,24 @@ const resize = (p, id, amount, text) => [
   `attribute ${p} scale modifier remove genie:${id}`
 ]
 
+// Arrows fall on a patch 7 blocks wide, 7 to 14 blocks in front of the player.
+// Nobody can pick them up, and they vanish 5 seconds after landing.
+const arrow = (p, i) =>
+  `execute at ${p} rotated ~ 0 run summon arrow ^${i * 3 % 7 - 3} ^10 ^${7 + i * 5 % 8} {Motion:[0.0,-1.5,0.0],pickup:0b,life:1100s}`
+
 module.exports = {
   fireworks,
-  tiny: p => resize(p, 'tiny', -0.7, 'You are tiny!'),
-  giant: p => resize(p, 'giant', 2, 'You are a GIANT!'),
+  tiny: p => resize(p, 'tiny', -0.8, 'You are tiny!'),
+  giant: p => resize(p, 'giant', 16, 'You are a GIANT!'),
   normal: p => ['tiny', 'giant'].map(id => `attribute ${p} scale modifier remove genie:${id}`),
   moon: p => [effect(p, 'jump_boost', 4), effect(p, 'slow_falling', 0, 65), say(p, 'Moon gravity!')],
   regen: p => [`give ${p} potion[potion_contents={potion:"minecraft:strong_regeneration"}]`],
+  volley: p => [
+    say(p, 'Volley!'),
+    'gamerule send_command_feedback false',
+    { every: 100, for: 3000, run: Array.from({ length: 30 }, (_, i) => arrow(p, i)) },
+    'gamerule send_command_feedback true'
+  ],
   trail: p => [
     say(p, 'You are a wizard!'),
     'gamerule send_command_feedback false',

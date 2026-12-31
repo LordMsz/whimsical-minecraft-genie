@@ -68,6 +68,7 @@ node wish.js "genie tiny PlayerName"
 | `giant`     | Makes the player three times bigger for a minute          |
 | `normal`    | Back to normal size right away                            |
 | `moon`      | Floaty moon jumps for a minute, for that player only      |
+| `volley`    | Rains arrows in front of the player for three seconds     |
 | `trail`     | A wizard trail of sparkles for two minutes                |
 | `regen`     | Gives a potion of regeneration                            |
 | `fireworks` | A fireworks show of about 25 seconds around the player    |
@@ -75,7 +76,7 @@ node wish.js "genie tiny PlayerName"
 To add a spell, add an entry to `spells/index.js`. Its name becomes the keyword.
 For fireworks, change `RADIUS` in `spells/fireworks.js` to move the ring closer or further away.
 
-`trail` and `fireworks` turn command messages off while they run, to keep chat clean.
+`trail`, `volley` and `fireworks` turn command messages off while they run, to keep chat clean.
 If one gets interrupted, restarting the genie turns them back on.
 If the genie stops while someone is tiny or giant, cast `normal` on them.
 
